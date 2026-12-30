@@ -1,0 +1,38 @@
+<!doctype html>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Devil Messenger Admin</title>
+<style>:root{color-scheme:light dark}body{font:16px/1.45 system-ui,sans-serif;max-width:720px;margin:auto;padding:16px;overflow-wrap:anywhere}button{font:inherit;border:0;border-radius:20px;padding:9px 16px;background:#b8243c;color:#fff}div.u{border-bottom:1px solid #8886;padding:10px 0}</style>
+<h1>Devil Messenger Admin</h1><div id="app">Loading…</div>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+firebase.initializeApp({apiKey:"AIzaSyDiZd8t3nmOkj0QrBjQY3v9o0QBeWUg2H0",authDomain:"devil-messager.firebaseapp.com",projectId:"devil-messager",storageBucket:"devil-messager.firebasestorage.app",messagingSenderId:"575855391927",appId:"1:575855391927:web:e342d5f3370655d1418932"});
+const auth=firebase.auth(),db=firebase.firestore(),app=document.getElementById('app');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const fail=e=>alert('Something went wrong: '+(e.code||e.message));
+let tab='users';
+async function panel(){
+ app.innerHTML=`<button id="t1">Users</button> <button id="t2">Reports</button><div id="body">Loading…</div>`;
+ document.getElementById('t1').onclick=()=>{tab='users';panel()};
+ document.getElementById('t2').onclick=()=>{tab='reports';panel()};
+ const body=document.getElementById('body');
+ if(tab==='users'){
+  const [users,blocked]=await Promise.all([db.collection('users').get(),db.collection('blocked').get()]);
+  const off=new Set(blocked.docs.map(d=>d.id));
+  body.innerHTML=`<p>Users: ${users.size} · Blocked: ${off.size}</p><button id="out">Log out</button>`+users.docs.map(d=>{const u=d.data();return `<div class="u"><b>${esc(u.name)}</b><br>${esc(u.email)}${u.insta?' · @'+esc(u.insta):''}<br><button data-id="${esc(d.id)}">${off.has(d.id)?'Unblock':'Block'}</button></div>`}).join('');
+  document.getElementById('out').onclick=()=>auth.signOut();
+  body.querySelectorAll('[data-id]').forEach(b=>b.onclick=async()=>{const ref=db.doc('blocked/'+b.dataset.id);try{await(off.has(b.dataset.id)?ref.delete():ref.set({at:Date.now()}));await panel()}catch(e){fail(e)}});
+ }else{
+  const snap=await db.collection('reports').orderBy('at','desc').limit(30).get();
+  const names={};for(const d of snap.docs){for(const id of [d.data().by,d.data().against])if(!names[id])names[id]=(await db.doc('users/'+id).get()).data()?.name||id;}
+  body.innerHTML=snap.empty?'<p>No reports.</p>':snap.docs.map(d=>{const r=d.data();return `<div class="u"><b>${esc(names[r.by])}</b> reported <b>${esc(names[r.against])}</b> · ${new Date(r.at).toLocaleString()}<br>`+r.messages.map(m=>`<div style="margin:4px 0">${esc(names[m.from])}: ${m.p?'[photo]':esc(m.t)} <small>(${new Date(m.at).toLocaleTimeString()})</small></div>`).join('')+`<button data-id="${esc(r.against)}">Block reported user</button></div>`}).join('');
+  body.querySelectorAll('[data-id]').forEach(b=>b.onclick=async()=>{try{await db.doc('blocked/'+b.dataset.id).set({at:Date.now()});alert('Blocked.')}catch(e){fail(e)}});
+ }
+}
+auth.onAuthStateChanged(async me=>{try{
+ if(!me){app.innerHTML='<button id="g">Sign in with Google</button>';document.getElementById('g').onclick=()=>auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(fail);return}
+ if(!(await db.doc('admins/'+me.uid).get()).exists){app.innerHTML=`<p>This account is not an admin.</p><p>Your user ID:<br><b>${esc(me.uid)}</b></p><button id="out">Log out</button>`;document.getElementById('out').onclick=()=>auth.signOut();return}
+ await panel();
+}catch(e){app.textContent='Error: '+(e.code||e.message)}});
+</script>
