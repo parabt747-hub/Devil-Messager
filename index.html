@@ -2,121 +2,118 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="manifest" href="manifest.json">
 <title>Devil Messenger</title>
-<meta name="claude:search" content="A chat app prototype called Devil Messenger by Devil. Try a demo sign-up with number and email codes, set a password, then use chats, status and calls screens in a familiar messenger layout. Data stays in the browser.">
 <style>
-:root{--bg:#fff;--side:#f3eef6;--text:#22182b;--mute:#736a7c;--bar:#3b1650;--on:#fff;--me:#f6d9dd;--accent:#b8243c;--line:#ddd4e2}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#17111d;--side:#211a29;--text:#f0eaf4;--mute:#a79db0;--bar:#2c123d;--me:#5a2031;--accent:#e04a61;--line:#382e42}}
-:root[data-theme=dark]{color-scheme:dark;--bg:#17111d;--side:#211a29;--text:#f0eaf4;--mute:#a79db0;--bar:#2c123d;--me:#5a2031;--accent:#e04a61;--line:#382e42}
-:root{box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
-*{box-sizing:inherit;margin:0}
+:root{color-scheme:light dark;--bg:#fff;--side:#f3eef6;--text:#22182b;--me:#f6d9dd}
+@media(prefers-color-scheme:dark){:root{--bg:#17111d;--side:#211a29;--text:#f0eaf4;--me:#5a2031}}
+*{box-sizing:border-box;margin:0}
 html,body{height:100%}
 body{background:var(--bg);color:var(--text);font:16px/1.45 system-ui,sans-serif}
 #app{height:100%;max-width:720px;margin:auto;display:flex;flex-direction:column}
-header{background:var(--bar);color:var(--on);padding:14px 16px;display:flex;gap:12px;align-items:center}
-header h1{font-size:20px;flex:1}
-header small{display:block;font-size:12px;opacity:.8;font-weight:400}
+header{background:#3b1650;color:#fff;padding:14px;display:flex;gap:10px;align-items:center}
+h1{font-size:20px;flex:1}
 main{flex:1;overflow:auto;padding:16px}
-input{width:100%;padding:13px;font:inherit;color:var(--text);background:var(--side);border:1px solid var(--line);border-radius:10px;margin-bottom:10px}
-button{font:inherit;cursor:pointer;border:0;border-radius:10px;padding:12px 16px;background:var(--accent);color:#fff}
-button.plain{background:none;color:inherit;padding:8px}
-p{color:var(--mute);margin:0 0 14px}
-.row{display:flex;gap:12px;width:100%;text-align:left;padding:12px 0;background:none;color:var(--text);border-bottom:1px solid var(--line);border-radius:0;align-items:center}
-.row p{margin:0;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.row div{min-width:0}
-.av{width:46px;height:46px;flex:none;border-radius:50%;background:var(--bar);color:#fff;display:grid;place-items:center}
-nav{display:flex;border-top:1px solid var(--line)}
-nav button{flex:1;background:none;color:var(--mute);border-radius:0}
-nav button.on{color:var(--accent);font-weight:700}
+.mid{text-align:center}
+input{width:100%;padding:13px;font:inherit;color:var(--text);background:var(--side);border:1px solid #8886;border-radius:24px;margin-bottom:10px}
+button{font:inherit;border:0;border-radius:24px;padding:11px 16px;background:#b8243c;color:#fff}
+.row{display:block;width:100%;text-align:left;background:none;color:var(--text);border-bottom:1px solid #8884;border-radius:0}
 .msg{width:fit-content;max-width:80%;padding:8px 12px;border-radius:12px;background:var(--side);margin-bottom:8px;overflow-wrap:anywhere}
 .msg.me{margin-left:auto;background:var(--me)}
-footer{display:flex;gap:8px;padding:8px}
-footer input{margin:0}
-.chatbg{background:var(--side)}.chatbg .msg{background:var(--bg);border-top-left-radius:2px;box-shadow:0 1px 1px #0003}.chatbg .msg.me{background:var(--me);border-radius:12px 2px 12px 12px}
-.msg time{font-size:11px;color:var(--mute);float:right;margin:6px 0 0 8px}
-.row time{margin-left:auto;font-size:12px;color:var(--mute);flex:none}
-footer input{border-radius:24px}footer button{border-radius:24px;padding:10px 14px}
-header .av{width:38px;height:38px;background:#fff3}header button.plain{color:#fff}
+.msg img{display:block;max-width:100%}
+.msg time{font-size:11px;opacity:.6;display:block;text-align:right}
+form.bar{display:flex;gap:8px;padding:8px;align-items:center}
+.bar input{margin:0}
 </style>
 </head>
 <body>
-<div id="app"></div>
+<div id="app"><main>Loading… Check your internet if this stays.</main></div>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
-let db={chats:[{n:'Aisha',m:[{t:'Hey! Are you on Devil Messenger now?'}]},{n:'Rahul',m:[{t:'Call me when free'}]},{n:'Family',m:[{t:'Dinner at 8'}]}]};
-try{db=JSON.parse(localStorage.getItem('msgapp'))||db}catch(e){}
-let key;
-const enc=t=>new TextEncoder().encode(t);
-const derive=async(pw,salt)=>crypto.subtle.deriveKey({name:'PBKDF2',salt:new Uint8Array(salt),iterations:310000,hash:'SHA-256'},await crypto.subtle.importKey('raw',enc(pw),'PBKDF2',false,['deriveKey']),{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
-const save=async()=>{if(!key)return;const iv=crypto.getRandomValues(new Uint8Array(12)),{chats,status,box,pw,...open}=db;
-const data=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},key,enc(JSON.stringify({chats,status}))));
-db.box={iv:[...iv],data:[...data]};try{localStorage.setItem('msgapp',JSON.stringify({...open,box:db.box}))}catch(e){}};
-const $=s=>document.querySelector(s),app=$('#app');
-const esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
-let tab='Chats',unlocked=false,code='';
-const logo=`<img src="data:image/jpeg;base64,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" alt="Devil Messenger logo" width="160" height="160" style="border-radius:32px">`;
-function welcome(){app.innerHTML=`<main style="display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center">${logo}<h1>Devil Messenger</h1><p>Private chats, by Devil</p><button id="go">Get started</button></main>`;$('#go').onclick=info}
-const steps=t=>{const n=t.match(/Step (\d) of 4/);return n?`<progress max="4" value="${n[1]}" style="width:100%;accent-color:var(--accent)"></progress>`:''};
+firebase.initializeApp({apiKey:"AIzaSyDiZd8t3nmOkj0QrBjQY3v9o0QBeWUg2H0",authDomain:"devil-messager.firebaseapp.com",projectId:"devil-messager",storageBucket:"devil-messager.firebasestorage.app",messagingSenderId:"575855391927",appId:"1:575855391927:web:e342d5f3370655d1418932"});
+const auth=firebase.auth(),db=firebase.firestore(),$=s=>document.querySelector(s),app=$('#app');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const te=new TextEncoder(),td=new TextDecoder(),EC={name:'ECDH',namedCurve:'P-256'};
+const b64=b=>{const u=new Uint8Array(b);let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode(...u.subarray(i,i+8192));return btoa(s)};
+const un=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const seal=async(k,t)=>{const iv=crypto.getRandomValues(new Uint8Array(12));return{iv:b64(iv),data:b64(await crypto.subtle.encrypt({name:'AES-GCM',iv},k,te.encode(t)))}};
+const open=async(k,o)=>td.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:un(o.iv)},k,un(o.data)));
+const wrapKey=async(pw,salt)=>crypto.subtle.deriveKey({name:'PBKDF2',salt:un(salt),iterations:310000,hash:'SHA-256'},await crypto.subtle.importKey('raw',te.encode(pw),'PBKDF2',false,['deriveKey']),{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+let me,priv,stop=[];
+const clear=()=>{stop.forEach(f=>f());stop=[]};
+const fail=e=>alert('Something went wrong: '+(e.code||e.message));
+const screen=html=>{clear();app.innerHTML=html};
 
-function form(title,text,fields,label,done,extra){
- app.innerHTML=`<header><h1>Devil Messenger<small>Developer: Devil</small></h1></header><main>${steps(text)}<h2>${title}</h2><p>${text}</p><form>${fields}<p id="err" role="alert"></p><button>${label}</button> ${extra?'<button type="button" class="plain" id="x">'+extra[0]+'</button>':''}</form></main>`;
- $('form').onsubmit=e=>{e.preventDefault();done(Object.fromEntries(new FormData(e.target)))};
- if(extra)$('#x').onclick=extra[1];
-}
-const err=t=>$('#err').textContent=t;
-const newCode=()=>code=String(Math.floor(100000+Math.random()*900000));
-
-function info(){form('Your details','Step 1 of 4',`<input name="name" placeholder="Full name" required><input name="about" placeholder="About (optional)"><input name="insta" placeholder="Instagram ID (optional)" pattern="@?[A-Za-z0-9._]{1,30}">`,'Continue',d=>{db.name=d.name;db.about=d.about;db.insta=d.insta.replace('@','');number()})}
-function number(){form('Verify your number','Step 2 of 4. Your SIM number is your phone number.',`<input name="num" type="tel" placeholder="+91 98765 43210" pattern="[+0-9 ]{8,18}" required>`,'Send code',d=>{db.num=d.num;otp('number',email)})}
-function otp(what,next){newCode();form('Enter the code',`Demo mode: no SMS or email is sent. Your ${what} code is <b>${code}</b>.`,`<input name="c" inputmode="numeric" placeholder="6-digit code" required>`,'Verify',d=>d.c===code?next():err('That code doesn’t match. Type the code shown above.'))}
-function email(){form('Add Gmail','Step 3 of 4. This is optional.',`<input name="mail" type="email" placeholder="name@gmail.com" required>`,'Send code',d=>{db.mail=d.mail;otp('Gmail',password)},['Skip',password])}
-function password(){form('Create a password',`Step 4 of 4. Your login ID is ${esc(db.num)}. Use a new password, not your Gmail one.`,`<input name="a" type="password" placeholder="Password (8 or more)" minlength="8" required><input name="b" type="password" placeholder="Repeat password" required>`,'Create account',async d=>{if(d.a!==d.b)return err('The passwords don’t match.');db.salt=[...crypto.getRandomValues(new Uint8Array(16))];key=await derive(d.a,db.salt);db.chats.unshift({n:'Devil Messenger Team',m:[{t:'Thank you for joining Devil Messenger!'}]});unlocked=true;await save();permissions()})}
-function login(){form('Welcome back',`${esc(db.name)} (${esc(db.num)})`,`<input name="pw" type="password" placeholder="Password" required><label><input type="checkbox" name="two" style="width:auto"> Also verify with a code</label><br>`,'Log in',async d=>{try{const k=await derive(d.pw,db.salt),out=await crypto.subtle.decrypt({name:'AES-GCM',iv:new Uint8Array(db.box.iv)},k,new Uint8Array(db.box.data));Object.assign(db,JSON.parse(new TextDecoder().decode(out)));key=k;unlocked=true;d.two?otp('login',home):home()}catch(e){err('Wrong password.')}},['Reset demo',()=>{try{localStorage.removeItem('msgapp')}catch(e){}location.reload()}])}
-
-function permissions(){
- const list=[['Notifications','To alert you to new messages',async()=>await Notification.requestPermission()==='granted'],
- ['Microphone','For voice messages and calls',async()=>{(await navigator.mediaDevices.getUserMedia({audio:true})).getTracks().forEach(t=>t.stop());return true}],
- ['Storage','To keep your chats on this device',async()=>await navigator.storage.persist()]];
- app.innerHTML=`<header><h1>Permissions<small>All are optional</small></h1></header><main>${list.map((p,i)=>`<div class="row"><div style="flex:1"><b>${p[0]}</b><br>${p[1]}</div><button data-p="${i}">Allow</button></div>`).join('')}<br><button id="go">Continue</button></main>`;
- document.querySelectorAll('[data-p]').forEach(b=>b.onclick=async()=>{let ok=false;try{ok=await list[b.dataset.p][2]()}catch(e){}b.textContent=ok?'Allowed':'Not allowed here'});
- $('#go').onclick=home;
+function welcome(){
+ screen(`<main class="mid"><br><img src="icon-512.png" alt="Devil Messenger logo" width="160" style="border-radius:32px"><h1>Devil Messenger</h1><p>Private chats, by Devil</p><br><button id="g">Sign in with Google</button></main>`);
+ $('#g').onclick=()=>auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(fail);
 }
 
-const now=()=>new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
-const row=(n,s,i,h)=>`<button class="row" data-i="${i??''}"><span class="av">${esc(n[0])}</span><div><b>${esc(n)}</b><p>${esc(s)}</p></div><time>${h||''}</time></button>`;
+async function unlock(){
+ const ref=db.doc('keys/'+me.uid),saved=(await ref.get()).data();
+ screen(`<header><h1>${saved?'Enter your password':'Create your account'}</h1></header><main><form>${saved?'':`<input name="name" placeholder="Your name" value="${esc(me.displayName)}" required><input name="insta" placeholder="Instagram ID (optional)">`}<input name="pw" type="password" placeholder="Chat password (8 or more)" minlength="8" required>${saved?'':'<p>If you forget this password, your old messages cannot be recovered.</p>'}<button>Continue</button></form><br><button id="out">Use another Google account</button></main>`);
+ $('#out').onclick=()=>auth.signOut();
+ $('form').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target),pw=f.get('pw'),btn=e.target.querySelector('button');btn.disabled=true;
+  try{
+   let jwk;
+   if(saved){try{jwk=await open(await wrapKey(pw,saved.salt),saved)}catch{btn.disabled=false;return alert('Wrong password.')}}
+   else{
+    const pair=await crypto.subtle.generateKey(EC,true,['deriveKey']),salt=b64(crypto.getRandomValues(new Uint8Array(16)));
+    jwk=JSON.stringify(await crypto.subtle.exportKey('jwk',pair.privateKey));
+    const batch=db.batch();
+    batch.set(ref,{salt,...await seal(await wrapKey(pw,salt),jwk)});
+    batch.set(db.doc('users/'+me.uid),{name:f.get('name'),insta:f.get('insta').replace('@',''),email:me.email,pub:JSON.stringify(await crypto.subtle.exportKey('jwk',pair.publicKey))});
+    batch.set(db.doc('emails/'+me.email.toLowerCase()),{uid:me.uid});
+    await batch.commit();
+   }
+   priv=await crypto.subtle.importKey('jwk',JSON.parse(jwk),EC,false,['deriveKey']);
+   home();
+  }catch(x){btn.disabled=false;fail(x)}
+ };
+}
+
+const user=async id=>({id,...(await db.doc('users/'+id).get()).data()});
+
 function home(){
- app.innerHTML=`<header><h1>Devil Messenger<small>by Devil</small></h1><button class="plain" id="out">Log out</button></header><main></main><nav>${['Chats','Status','Calls','Profile'].map(t=>`<button class="${t===tab?'on':''}">${t}</button>`).join('')}</nav>`;
- $('#out').onclick=()=>{location.reload()};
- document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{tab=b.textContent;home()});
- const m=$('main');
- if(tab==='Chats'){
-  m.innerHTML=`<input id="q" placeholder="Search chats"><div id="list"></div><form><input name="n" placeholder="New contact name" required><button>Start chat</button></form>`;
-  const list=()=>{$('#list').innerHTML=db.chats.map((c,i)=>c.n.toLowerCase().includes($('#q').value.toLowerCase())?row(c.n,c.m.at(-1)?.t||'No messages yet',i,c.m.at(-1)?.h):'').join('');document.querySelectorAll('.row').forEach(r=>r.onclick=()=>chat(+r.dataset.i))};
-  $('#q').oninput=list;list();
-  $('form').onsubmit=e=>{e.preventDefault();db.chats.unshift({n:e.target.n.value,m:[]});save();chat(0)};
- }else if(tab==='Status'){
-  m.innerHTML=`<form><input name="s" placeholder="What’s happening?" required><button>Post status</button></form>`+(db.status?row('My status',db.status):'<p>No status yet. Post your first one.</p>');
-  $('form').onsubmit=e=>{e.preventDefault();db.status=e.target.s.value;save();home()};
- }else if(tab==='Calls')m.innerHTML='<p>Open a chat and tap 🎥 or 📞 to test your camera and microphone. Calls between people need a server.</p>';
- else m.innerHTML=row(db.name,db.about||'Available')+`<p>Number: ${esc(db.num)}<br>Gmail: ${esc(db.mail||'Not added')}</p><form><input name="insta" value="${esc(db.insta||'')}" placeholder="Instagram ID (optional)" pattern="@?[A-Za-z0-9._]{1,30}"><button>Save Instagram ID</button></form>`;
- if(tab==='Profile')$('form').onsubmit=e=>{e.preventDefault();db.insta=e.target.insta.value.replace('@','');save();home()};
+ screen(`<header><h1>Devil Messenger</h1><button id="out">Log out</button></header><main><form><input name="mail" type="email" placeholder="Friend’s Gmail address" required><button>Start chat</button></form><br><div id="list"></div></main>`);
+ $('#out').onclick=()=>auth.signOut();
+ $('form').onsubmit=async e=>{e.preventDefault();try{
+  const hit=(await db.doc('emails/'+e.target.mail.value.trim().toLowerCase()).get()).data();
+  if(!hit)return alert('No account with that Gmail yet. Ask your friend to sign up first.');
+  if(hit.uid===me.uid)return alert('That is your own address.');
+  chat(await user(hit.uid));
+ }catch(x){fail(x)}};
+ const list=$('#list');let turn=0;
+ stop.push(db.collection('chats').where('members','array-contains',me.uid).onSnapshot(async snap=>{
+  const n=++turn,docs=snap.docs.map(d=>d.data()).sort((a,b)=>b.updated-a.updated),people=await Promise.all(docs.map(c=>user(c.members.find(m=>m!==me.uid))));
+  if(n!==turn)return;
+  list.innerHTML=people.map((p,i)=>`<button class="row" data-i="${i}"><b>${esc(p.name)}</b><br>${esc(p.email)}${p.insta?' · @'+esc(p.insta):''}</button>`).join('')||'<p>No chats yet. Enter a friend’s Gmail to start.</p>';
+  list.querySelectorAll('.row').forEach(r=>r.onclick=()=>chat(people[r.dataset.i]));
+ },fail));
 }
-function chat(i){
- const c=db.chats[i];
- app.innerHTML=`<header><button class="plain" id="back" aria-label="Back">←</button><span class="av">${esc(c.n[0])}</span><h1>${esc(c.n)}<small>Demo contact</small></h1><button class="plain call" data-v="1" aria-label="Video call">🎥</button><button class="plain call" data-v="" aria-label="Voice call">📞</button></header><main class="chatbg">${c.m.map(x=>`<div class="msg ${x.me?'me':''}">${x.p?`<img src="${x.p}" alt="Photo" style="display:block;max-width:100%">`:esc(x.t)}<time>${x.h||''}${x.me?' ✓':''}</time></div>`).join('')}</main><form><footer><label aria-label="Camera" style="padding:8px;cursor:pointer">📷<input type="file" accept="image/*" capture="environment" id="cam" hidden></label><input name="t" placeholder="Message" autocomplete="off" required><button aria-label="Send">➤</button></footer></form>`;
- $('#back').onclick=home;$('main').scrollTop=1e9;
- document.querySelectorAll('.call').forEach(b=>b.onclick=()=>call(i,!!b.dataset.v));
- $('#cam').onchange=async e=>{const f=e.target.files[0];if(!f)return;const im=await createImageBitmap(f),k=Math.min(1,800/im.width),cv=document.createElement('canvas');cv.width=im.width*k;cv.height=im.height*k;cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);c.m.push({t:'📷 Photo',p:cv.toDataURL('image/jpeg',.7),me:1,h:now()});await save();chat(i)};
- $('form').onsubmit=e=>{e.preventDefault();c.m.push({t:e.target.t.value,me:1,h:now()});db.chats.unshift(...db.chats.splice(i,1));save();chat(0);$('footer input').focus()};
+
+async function chat(p){
+ const ids=[me.uid,p.id].sort(),ref=db.doc('chats/'+ids.join('_'));
+ const key=await crypto.subtle.deriveKey({name:'ECDH',public:await crypto.subtle.importKey('jwk',JSON.parse(p.pub),EC,false,[])},priv,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+ await ref.set({members:ids},{merge:true});
+ screen(`<header><button id="back" aria-label="Back">←</button><h1>${esc(p.name)}</h1></header><main></main><form class="bar"><label aria-label="Photo">📷<input type="file" accept="image/*" id="cam" hidden></label><input name="t" placeholder="Message" maxlength="4000" autocomplete="off" required><button aria-label="Send">➤</button></form>`);
+ $('#back').onclick=home;
+ const box=$('main');let turn=0;
+ stop.push(ref.collection('messages').orderBy('at').limitToLast(50).onSnapshot(async snap=>{
+  const n=++turn,out=await Promise.all(snap.docs.map(async d=>{const m=d.data();let x={t:'Cannot decrypt'};try{x=JSON.parse(await open(key,m))}catch{}
+   return `<div class="msg ${m.from===me.uid?'me':''}">${String(x.p||'').startsWith('data:image/')?`<img src="${esc(x.p)}" alt="Photo">`:esc(x.t)}<time>${new Date(m.at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</time></div>`}));
+  if(n!==turn)return;box.innerHTML=out.join('');box.scrollTop=1e9;
+ },fail));
+ const send=async x=>{const at=Date.now();try{await ref.collection('messages').add({from:me.uid,at,...await seal(key,JSON.stringify(x))});await ref.set({updated:at},{merge:true})}catch(e){fail(e)}};
+ $('form').onsubmit=e=>{e.preventDefault();const i=e.target.t,t=i.value.trim();i.value='';if(t)send({t})};
+ $('#cam').onchange=async e=>{const f=e.target.files[0];if(!f)return;const im=await createImageBitmap(f),k=Math.min(1,800/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);send({p:c.toDataURL('image/jpeg',.7)})};
 }
-async function call(i,video){
- app.innerHTML=`<header><h1>${video?'Video':'Voice'} call preview<small>No call server yet</small></h1></header><main style="text-align:center"><video autoplay muted playsinline style="width:100%" ${video?'':'hidden'}></video><p id="st">Starting…</p><button id="end">End</button></main>`;
- let st;const end=$('#end');end.onclick=()=>{st?.getTracks().forEach(t=>t.stop());st=0;end.onclick=null;chat(i)};
- try{const x=await navigator.mediaDevices.getUserMedia({audio:true,video});if(!end.isConnected)return x.getTracks().forEach(t=>t.stop());st=x;$('video').srcObject=x;$('#st').textContent='Your '+(video?'camera and microphone are':'microphone is')+' working'}catch(e){if(end.isConnected)$('#st').textContent='Access is not allowed here'}
-}
-if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
-db.box?login():welcome();
+
+auth.onAuthStateChanged(u=>{me=u;priv=null;u?unlock().catch(fail):welcome()});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
 </script>
 </body>
 </html>

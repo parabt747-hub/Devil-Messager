@@ -1,1 +1,2 @@
-self.addEventListener('fetch',e=>{if(e.request.method!=='GET')return;e.respondWith(fetch(e.request).then(r=>{const c=r.clone();caches.open('dm').then(x=>x.put(e.request,c));return r}).catch(()=>caches.match(e.request)))});
+self.addEventListener('install',()=>self.skipWaiting());
+self.addEventListener('fetch',e=>{const q=e.request;if(q.method!=='GET'||new URL(q.url).origin!==location.origin)return;e.respondWith(fetch(q).then(r=>{if(r.ok){const c=r.clone();caches.open('dm2').then(x=>x.put(q,c))}return r}).catch(()=>caches.match(q)))});
