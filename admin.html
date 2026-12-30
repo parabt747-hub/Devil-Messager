@@ -30,9 +30,11 @@ async function panel(){
   body.querySelectorAll('[data-id]').forEach(b=>b.onclick=async()=>{try{await db.doc('blocked/'+b.dataset.id).set({at:Date.now()});alert('Blocked.')}catch(e){fail(e)}});
  }
 }
-auth.onAuthStateChanged(async me=>{try{
+auth.onAuthStateChanged(async me=>{
  if(!me){app.innerHTML='<button id="g">Sign in with Google</button>';document.getElementById('g').onclick=()=>auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(fail);return}
- if(!(await db.doc('admins/'+me.uid).get()).exists){app.innerHTML=`<p>This account is not an admin.</p><p>Your user ID:<br><b>${esc(me.uid)}</b></p><button id="out">Log out</button>`;document.getElementById('out').onclick=()=>auth.signOut();return}
- await panel();
-}catch(e){app.textContent='Error: '+(e.code||e.message)}});
+ let isAdmin=false;
+ try{isAdmin=(await db.doc('admins/'+me.uid).get()).exists}catch(e){}
+ if(!isAdmin){app.innerHTML=`<p>This account is not an admin.</p><p>Your user ID:<br><b>${esc(me.uid)}</b></p><button id="out">Log out</button>`;document.getElementById('out').onclick=()=>auth.signOut();return}
+ try{await panel()}catch(e){app.textContent='Error: '+(e.code||e.message)}
+});
 </script>
